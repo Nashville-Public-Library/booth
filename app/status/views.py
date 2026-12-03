@@ -18,7 +18,7 @@ def ping_ip():
     ping_list = {
         "icecast": "stream.talkinglibrary.nashville.gov",
         "metro": "170.190.43.1",
-        "npl": "library.nashville.org",
+        "tl": "talkinglibrary.nashville.gov",
         "assets": "assets.library.nashville.gov",
         "vic": "www.volgistics.com",
         "zeno": "fluoz.zeno.fm"
