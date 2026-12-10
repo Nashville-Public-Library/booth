@@ -18,8 +18,8 @@ def get_request(url: str):
         return
     url = "http://" + url
     header: dict = {'User-Agent': 'Booth Finder ping (nashvilletalkinglibrary@gmail.com)'}
-    response = requests.get(url=url, headers=header)
-    if response.status_code == 200:
+    response = requests.get(url=url, headers=header, timeout=8)
+    if response.status_code < 500:
         return True
 
 def ping(host) -> bool:
