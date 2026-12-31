@@ -1,4 +1,6 @@
+from contextlib import suppress
 from pathlib import Path
+from uuid import uuid4
 
 from fabric import Connection, Result
 from flask.wrappers import Request
@@ -40,11 +42,34 @@ class SSH:
         file = request_json.files["file"]
         file_name = file.filename
         folder = request_json.form.get("folder")
-        path = Path(f"tmp/{folder}/{file_name}")
-        path.parent.mkdir(parents=True, exist_ok=True)
-        file.save(path)
-        self._upload_file(folder=folder, file=path)
-        path.unlink()
+        for name in (folder, file_name):
+            if not name or name in (".", "..") or "/" in name or "\\" in name:
+                return {"response": "Invalid folder or file name"}, 400
+
+        sftp = self.connection.sftp()
+        directory = f"shows/{folder}"
+        conflict = {
+            "response": f"{file_name} already exists in {folder}. Rename the file and try again."
+        }
+
+        def already_exists():
+            # Reject case variants without changing the stored filename.
+            return any(item.lower() == file_name.lower() for item in sftp.listdir(directory))
+
+        if already_exists():
+            return conflict, 409
+
+        # Standard SFTP rename refuses to overwrite a file created during transfer.
+        temporary = f"{directory}/.upload-{uuid4().hex}"
+        try:
+            sftp.putfo(file.stream, temporary)
+            sftp.rename(temporary, f"{directory}/{file_name}")
+        except Exception:
+            with suppress(OSError):
+                sftp.remove(temporary)
+                if already_exists():
+                    return conflict, 409
+            raise
         return {"response": f"{file_name} has been uploaded to {folder}"}, 200
     
     def assets_folder_new(self, request_json: Request) -> dict:
@@ -84,7 +109,7 @@ class SSH:
         files: list[str] = result_stdout.rsplit("\n")
         for file in files:
             if file != "": # exclude files without names?
-                ret_val.append(file.lower())
+                ret_val.append(file)
         return ret_val
     
     def _upload_file(self, folder: str, file: Path) -> None:
