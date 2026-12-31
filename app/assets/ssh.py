@@ -53,7 +53,7 @@ class SSH:
         }
 
         def already_exists():
-            # The folder view displays file names in lowercase.
+            # Reject case variants without changing the stored filename.
             return any(item.lower() == file_name.lower() for item in sftp.listdir(directory))
 
         if already_exists():
@@ -109,7 +109,7 @@ class SSH:
         files: list[str] = result_stdout.rsplit("\n")
         for file in files:
             if file != "": # exclude files without names?
-                ret_val.append(file.lower())
+                ret_val.append(file)
         return ret_val
     
     def _upload_file(self, folder: str, file: Path) -> None:
